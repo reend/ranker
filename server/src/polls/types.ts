@@ -1,3 +1,5 @@
+import { Request } from '@nestjs/common';
+
 // service types ended with "Fields"
 export type CreatePollFields = {
   topic: string;
@@ -30,3 +32,13 @@ export type AddParticipantData = {
   userID: string;
   name: string;
 };
+
+// guard types ended with "Payload"
+
+type AuthPayload = {
+  userID: string;
+  pollID: string;
+  name: string;
+};
+
+export type RequestWithAuth = Request & AuthPayload;

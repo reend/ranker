@@ -1,7 +1,8 @@
-import { Controller, Logger, Post, Body } from '@nestjs/common';
+import { Controller, Post, Body, UseGuards, Req } from '@nestjs/common';
 import { CreatePollDto, JoinPollDto } from './dtos';
 import { PollsService } from './polls.service';
-
+import { ControllerAuthGuard } from './controller-auth.guard';
+import { RequestWithAuth } from './types';
 @Controller('polls')
 export class PollsController {
   constructor(private pollsService: PollsService) {}
@@ -17,12 +18,14 @@ export class PollsController {
     return result;
   }
 
+  @UseGuards(ControllerAuthGuard)
   @Post('/rejoin')
-  async rejoin() {
+  async rejoin(@Req() request: RequestWithAuth) {
+    const { userID, pollID, name } = request;
     const result = await this.pollsService.rejoinPoll({
-      name: 'Dummy token',
-      pollID: 'Dummy pollID',
-      userID: 'Dummy userID',
+      name,
+      pollID,
+      userID,
     });
     return result;
   }
