@@ -1,5 +1,5 @@
-import { Request } from '@nestjs/common';
-
+import { Request } from 'express';
+import { Socket } from 'socket.io';
 // service types ended with "Fields"
 export type CreatePollFields = {
   topic: string;
@@ -42,3 +42,4 @@ type AuthPayload = {
 };
 
 export type RequestWithAuth = Request & AuthPayload;
+export type SocketWithAuth = Socket & AuthPayload;
