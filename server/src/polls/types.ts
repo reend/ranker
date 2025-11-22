@@ -18,6 +18,17 @@ export type RejoinPollFields = {
   name: string;
 };
 
+export interface AddParticipantFields {
+  pollID: string;
+  userID: string;
+  name: string;
+}
+
+export interface RemoveParticipantFields {
+  pollID: string;
+  userID: string;
+}
+
 // repository types ended with "Data"
 
 export type CreatePollData = {
