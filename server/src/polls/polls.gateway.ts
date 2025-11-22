@@ -1,14 +1,22 @@
-import { Logger } from '@nestjs/common';
+import { Logger, UseFilters } from '@nestjs/common';
 import {
   OnGatewayInit,
   WebSocketGateway,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  SubscribeMessage,
 } from '@nestjs/websockets';
 import { PollsService } from './polls.service';
 import { Namespace } from 'socket.io';
 import { WebSocketServer } from '@nestjs/websockets';
 import { SocketWithAuth } from './types';
+import { UsePipes, ValidationPipe } from '@nestjs/common';
+import { WsException } from '@nestjs/websockets';
+import { WsBadRequestException } from 'src/exceptions/ws-exceptions';
+import { WsCatchAllFilter } from 'src/exceptions/ws-catch-all-filter';
+import { BadRequestException } from '@nestjs/common';
+@UsePipes(new ValidationPipe())
+@UseFilters(new WsCatchAllFilter())
 @WebSocketGateway({ namespace: 'polls' })
 export class PollsGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
@@ -31,6 +39,8 @@ export class PollsGateway
 
     this.logger.log(`WS Client with id: ${client.id} connected`);
     this.logger.debug(`Number of connected sockets: ${sockets.size}`);
+
+    this.io.emit('hello', `from ${client.id}`);
   }
 
   handleDisconnect(client: SocketWithAuth) {
@@ -42,5 +52,10 @@ export class PollsGateway
 
     this.logger.log(`Disconnected socket with id: ${client.id}`);
     this.logger.debug(`Number of connected sockets: ${sockets.size}`);
+  }
+
+  @SubscribeMessage('test')
+  async test() {
+    throw new BadRequestException({ test: 'test' });
   }
 }

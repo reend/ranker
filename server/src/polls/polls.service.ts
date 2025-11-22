@@ -37,7 +37,7 @@ export class PollsService {
 
     return {
       poll: createdPoll,
-      token: signedString,
+      accessToken: signedString,
     };
   }
 
