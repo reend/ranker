@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IORedisKey } from 'src/redis.module';
 import { Redis } from 'ioredis';
-import { AddParticipantData, CreatePollData } from './types';
+import { AddNominationData, AddParticipantData, CreatePollData } from './types';
 import { Poll } from 'shared';
 import { InternalServerErrorException } from '@nestjs/common';
 @Injectable()
@@ -29,6 +29,7 @@ export class PollsRepository {
       votesPerVoter,
       participants: {},
       adminID: userID,
+      nominations: {},
       hasStarted: false,
     };
 
@@ -73,7 +74,7 @@ export class PollsRepository {
       return JSON.parse(currentPoll);
     } catch (e) {
       this.logger.error(`Failed to get poll ${pollID}`);
-      throw e;
+      throw new InternalServerErrorException(`Failed to get poll ${pollID}`);
     }
   }
 
@@ -102,7 +103,9 @@ export class PollsRepository {
       this.logger.error(
         `Failed to add a participant with userID/name: ${userID}/${name} to pollID: ${pollID}`,
       );
-      throw e;
+      throw new InternalServerErrorException(
+        `Failed to add participant ${userID}/${name} to pollID: ${pollID}`,
+      );
     }
   }
 
@@ -122,6 +125,61 @@ export class PollsRepository {
         e,
       );
       throw new InternalServerErrorException('Failed to remove participant');
+    }
+  }
+
+  async addNomination({
+    pollID,
+    nominationID,
+    nomination,
+  }: AddNominationData): Promise<Poll> {
+    this.logger.log(
+      `Attempting to add a nomination with nominationID/nomination: ${nominationID}/${nomination} to pollID: ${pollID}`,
+    );
+
+    const key = `polls:${pollID}`;
+    const nominationPath = `.nominations.${nominationID}`;
+
+    try {
+      await this.redisClient.send_command(
+        'JSON.SET',
+        key,
+        nominationPath,
+        JSON.stringify(nomination),
+      );
+
+      return this.getPoll(pollID);
+    } catch (e) {
+      this.logger.error(
+        `Failed to add a nomination with nominationID/text: ${nominationID}/${nomination.text} to pollID: ${pollID}`,
+        e,
+      );
+      throw new InternalServerErrorException(
+        `Failed to add nomination with nominationID/text: ${nominationID}/${nomination.text} to pollID: ${pollID}`,
+      );
+    }
+  }
+
+  async removeNomination(pollID: string, nominationID: string): Promise<Poll> {
+    this.logger.log(
+      `Attempting to remove a nomination with nominationID/nomination: ${nominationID} from pollID: ${pollID}`,
+    );
+
+    const key = `polls:${pollID}`;
+    const nominationPath = `.nominations.${nominationID}`;
+
+    try {
+      await this.redisClient.send_command('JSON.DEL', key, nominationPath);
+      return this.getPoll(pollID);
+    } catch (e) {
+      this.logger.error(
+        `Failed to remove a nomination with nominationID: ${nominationID} from pollID: ${pollID}`,
+        e,
+      );
+
+      throw new InternalServerErrorException(
+        `Failed to remove a nomination with nominationID: ${nominationID} from pollID: ${pollID}`,
+      );
     }
   }
 }

@@ -1,6 +1,8 @@
 import { Request } from 'express';
+import { Nomination } from 'shared/poll-types';
 import { Socket } from 'socket.io';
-// service types ended with "Fields"
+
+// service types
 export type CreatePollFields = {
   topic: string;
   votesPerVoter: number;
@@ -18,19 +20,19 @@ export type RejoinPollFields = {
   name: string;
 };
 
-export interface AddParticipantFields {
+export type AddParticipantFields = {
   pollID: string;
   userID: string;
   name: string;
-}
+};
 
-export interface RemoveParticipantFields {
+export type AddNominationFields = {
   pollID: string;
   userID: string;
-}
+  text: string;
+};
 
-// repository types ended with "Data"
-
+// repository types
 export type CreatePollData = {
   pollID: string;
   topic: string;
@@ -44,8 +46,13 @@ export type AddParticipantData = {
   name: string;
 };
 
-// guard types ended with "Payload"
+export type AddNominationData = {
+  pollID: string;
+  nominationID: string;
+  nomination: Nomination;
+};
 
+// guard types
 export type AuthPayload = {
   userID: string;
   pollID: string;
