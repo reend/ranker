@@ -46,7 +46,7 @@ export type AddParticipantData = {
 
 // guard types ended with "Payload"
 
-type AuthPayload = {
+export type AuthPayload = {
   userID: string;
   pollID: string;
   name: string;
