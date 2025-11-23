@@ -2,8 +2,13 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { IORedisKey } from 'src/redis.module';
 import { Redis } from 'ioredis';
-import { AddNominationData, AddParticipantData, CreatePollData } from './types';
-import { Poll } from 'shared';
+import {
+  AddNominationData,
+  AddParticipantData,
+  AddParticipantRankingData,
+  CreatePollData,
+} from './types';
+import { Poll, Results } from 'shared';
 import { InternalServerErrorException } from '@nestjs/common';
 @Injectable()
 export class PollsRepository {
@@ -30,6 +35,8 @@ export class PollsRepository {
       participants: {},
       adminID: userID,
       nominations: {},
+      rankings: {},
+      results: [],
       hasStarted: false,
     };
 
@@ -179,6 +186,103 @@ export class PollsRepository {
 
       throw new InternalServerErrorException(
         `Failed to remove a nomination with nominationID: ${nominationID} from pollID: ${pollID}`,
+      );
+    }
+  }
+
+  async startPoll(pollID: string): Promise<Poll> {
+    this.logger.log(`Setting hasStarted to true for pollID: ${pollID}`);
+
+    const key = `polls:${pollID}`;
+
+    try {
+      await this.redisClient.send_command(
+        'JSON.SET',
+        key,
+        '.hasStarted',
+        'true',
+      );
+
+      return this.getPoll(pollID);
+    } catch (e) {
+      this.logger.error(`Failed set hasStarted for poll: ${pollID}`, e);
+      throw new InternalServerErrorException(
+        `Failed set hasStarted for poll: ${pollID}`,
+      );
+    }
+  }
+
+  async addParticipantRanking({
+    pollID,
+    userID,
+    rankings,
+  }: AddParticipantRankingData): Promise<Poll> {
+    this.logger.log(
+      `Attempting to add a ranking with userID: ${userID} and rankings: ${rankings} to pollID: ${pollID}`,
+      rankings,
+    );
+
+    const key = `polls:${pollID}`;
+    const rankingPath = `.rankings.${userID}`;
+
+    try {
+      await this.redisClient.send_command(
+        'JSON.SET',
+        key,
+        rankingPath,
+        JSON.stringify(rankings),
+      );
+
+      return this.getPoll(pollID);
+    } catch (e) {
+      this.logger.error(
+        `Failed to add a rankings for userID: ${userID} to pollID: ${pollID}`,
+        e,
+      );
+    }
+  }
+
+  async addResults(pollID: string, results: Results): Promise<Poll> {
+    this.logger.log(
+      `Attempting to add results to pollID: ${pollID}`,
+      JSON.stringify(results),
+    );
+
+    const key = `polls:${pollID}`;
+    const resultsPath = `.results`;
+
+    try {
+      await this.redisClient.send_command(
+        'JSON.SET',
+        key,
+        resultsPath,
+        JSON.stringify(results),
+      );
+
+      return this.getPoll(pollID);
+    } catch (e) {
+      this.logger.error(
+        `Failed to add add results for pollID: ${pollID}`,
+        results,
+        e,
+      );
+      throw new InternalServerErrorException(
+        `Failed to add add results for pollID: ${pollID}`,
+      );
+    }
+  }
+
+  async deletePoll(pollID: string): Promise<void> {
+    const key = `polls:${pollID}`;
+
+    this.logger.log(`deleting poll: ${pollID}`);
+
+    try {
+      await this.redisClient.send_command('JSON.DEL', key);
+    } catch (e) {
+      this.logger.error(`Failed to delete poll: ${pollID}`, e);
+      throw new InternalServerErrorException(
+        `Failed to delete poll: ${pollID}`,
       );
     }
   }
